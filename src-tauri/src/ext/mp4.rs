@@ -167,7 +167,9 @@ pub fn to_flac(src: &Path, key: Option<&str>) -> R<Option<PathBuf>> {
     out.extend_from_slice(&meta);
     out.extend_from_slice(&frames);
     let dst = src.with_extension("flac");
-    let part = src.with_extension("flac.part");
+    // "x.part.flac", not "x.flac.part": Android only lets files with a media extension into shared
+    // folders like Music, and refuses anything else with "Operation not permitted"
+    let part = src.with_extension("part.flac");
     std::fs::write(&part, out).map_err(|e| e.to_string())?;
     std::fs::rename(&part, &dst).map_err(|e| e.to_string())?;
     Ok(Some(dst))

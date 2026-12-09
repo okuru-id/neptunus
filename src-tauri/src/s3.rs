@@ -342,7 +342,12 @@ pub async fn s3_download(app: AppHandle, db: State<'_, Db>, path: String) -> Res
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let name = Path::new(&r.key).file_name().ok_or("nama file tidak valid")?.to_owned();
     let dest = dir.join(name);
-    let part = dest.with_extension("part");
+    // "x.part.flac", not "x.part": Android only lets files with a media extension into shared
+    // folders like Music, and refuses anything else with "Operation not permitted"
+    let part = dest.with_extension(match dest.extension() {
+        Some(x) => format!("part.{}", x.to_string_lossy()),
+        None => "part".into(),
+    });
     let mut f = std::fs::File::create(&part).map_err(|e| e.to_string())?;
     let (total, mut done) = (r.len(), 0u64);
     let mut buf = vec![0u8; 256 * 1024];
